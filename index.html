@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Procure / Purchasing</title>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg-primary: #ffffff; --bg-secondary: #f6f6f4; --bg-tertiary: #f0efec;
+      --text-primary: #1a1a18; --text-secondary: #6b6b67; --text-hint: #9b9b96;
+      --border-light: rgba(0,0,0,0.10); --border-mid: rgba(0,0,0,0.18); --border-strong: rgba(0,0,0,0.28);
+      --radius-md: 8px; --radius-lg: 12px;
+      --green-bg: #EAF3DE; --green-text: #3B6D11;
+      --amber-bg: #FAEEDA; --amber-text: #854F0B;
+      --red-bg: #FCEBEB; --red-text: #A32D2D;
+      --blue-bg: #E6F1FB; --blue-text: #185FA5;
+      --purple-bg: #EEEDFE; --purple-text: #534AB7;
+    }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--bg-tertiary); color: var(--text-primary); font-size: 14px; line-height: 1.5; min-height: 100vh; }
+
+    /* LOGIN */
+    #login-screen { min-height: 100vh; display: flex; align-items: center; justify-content: center; }
+    .login-card { background: var(--bg-primary); border: 0.5px solid var(--border-light); border-radius: var(--radius-lg); padding: 2.5rem 2rem; width: 360px; text-align: center; }
+    .login-logo { font-size: 20px; font-weight: 700; letter-spacing: -0.5px; margin-bottom: 6px; }
+    .login-logo span { color: var(--text-secondary); font-weight: 400; }
+    .login-sub { font-size: 13px; color: var(--text-secondary); margin-bottom: 2rem; }
+    .login-divider { height: 0.5px; background: var(--border-light); margin: 1.5rem 0; }
+    .google-btn { width: 100%; display: flex; align-items: center; justify-content: center; gap: 10px; background: var(--bg-primary); border: 0.5px solid var(--border-mid); border-radius: var(--radius-md); padding: 10px 16px; font-size: 14px; font-weight: 500; cursor: pointer; font-family: inherit; color: var(--text-primary); transition: background 0.12s; }
+    .google-btn:hover { background: var(--bg-secondary); }
+
+    /* DENIED */
+    #denied-screen { min-height: 100vh; align-items: center; justify-content: center; }
+    .denied-card { background: var(--bg-primary); border: 0.5px solid var(--border-light); border-radius: var(--radius-lg); padding: 2.5rem 2rem; width: 400px; text-align: center; }
+    .denied-icon { font-size: 36px; margin-bottom: 1rem; }
+    .denied-title { font-size: 16px; font-weight: 600; margin-bottom: 8px; }
+    .denied-msg { font-size: 13px; color: var(--text-secondary); line-height: 1.7; margin-bottom: 1.5rem; }
+
+    /* HEADER */
+    header { background: var(--bg-primary); border-bottom: 0.5px solid var(--border-light); padding: 0 2rem; display: flex; align-items: center; justify-content: space-between; height: 56px; position: sticky; top: 0; z-index: 100; }
+    .logo { font-size: 15px; font-weight: 700; letter-spacing: -0.3px; }
+    .logo span { color: var(--text-secondary); font-weight: 400; }
+    nav { display: flex; gap: 2px; }
+    .nav-btn { background: none; border: none; border-radius: var(--radius-md); padding: 6px 14px; font-size: 13px; color: var(--text-secondary); cursor: pointer; transition: all 0.12s; font-family: inherit; }
+    .nav-btn:hover { background: var(--bg-secondary); color: var(--text-primary); }
+    .nav-btn.active { background: var(--bg-secondary); color: var(--text-primary); font-weight: 500; }
+    .nav-btn.hidden { display: none; }
+    .user-area { display: flex; align-items: center; gap: 10px; }
+    .user-avatar { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; border: 0.5px solid var(--border-light); }
+    .user-avatar-fallback { width: 32px; height: 32px; border-radius: 50%; background: var(--blue-bg); color: var(--blue-text); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; }
+    .user-info { text-align: right; }
+    .user-name { font-size: 13px; font-weight: 500; line-height: 1.2; }
+    .user-role { font-size: 11px; color: var(--text-secondary); }
+    .signout-btn { background: none; border: 0.5px solid var(--border-mid); border-radius: var(--radius-md); padding: 5px 10px; font-size: 12px; cursor: pointer; color: var(--text-secondary); font-family: inherit; }
+    .signout-btn:hover { background: var(--bg-secondary); color: var(--text-primary); }
+
+    /* MAIN */
+    .main { max-width: 980px; margin: 0 auto; padding: 2rem 1.5rem; }
+    .view { display: none; }
+    .view.active { display: block; }
+    .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; }
+    .page-title { font-size: 18px; font-weight: 600; letter-spacing: -0.3px; }
+
+    /* METRICS */
+    .metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 1.5rem; }
+    .metric { background: var(--bg-primary); border: 0.5px solid var(--border-light); border-radius: var(--radius-lg); padding: 1.1rem 1.25rem; }
+    .metric-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--text-secondary); margin-bottom: 6px; }
+    .metric-value { font-size: 24px; font-weight: 600; letter-spacing: -0.5px; }
+
+    /* CARDS */
+    .card { background: var(--bg-primary); border: 0.5px solid var(--border-light); border-radius: var(--radius-lg); margin-bottom: 1rem; }
+    .card-inner { padding: 1.25rem; }
+    .card-header { display: flex; justify-content: space-between; align-items: center; padding: 1rem 1.25rem; border-bottom: 0.5px solid var(--border-light); }
+    .card-title { font-size: 11px; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.5px; }
+
+    /* TABLE */
+    table { width: 100%; border-collapse: collapse; }
+    th { text-align: left; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-secondary); padding: 10px 16px; border-bottom: 0.5px solid var(--border-light); background: var(--bg-secondary); }
+    td { padding: 12px 16px; border-bottom: 0.5px solid var(--border-light); font-size: 13px; vertical-align: middle; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: var(--bg-secondary); }
+
+    /* BADGES */
+    .badge { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 500; padding: 3px 9px; border-radius: 20px; }
+    .badge::before { content: ''; width: 5px; height: 5px; border-radius: 50%; }
+    .badge-approved { background: var(--green-bg); color: var(--green-text); }
+    .badge-approved::before { background: var(--green-text); }
+    .badge-pending { background: var(--amber-bg); color: var(--amber-text); }
+    .badge-pending::before { background: var(--amber-text); }
+    .badge-rejected { background: var(--red-bg); color: var(--red-text); }
+    .badge-rejected::before { background: var(--red-text); }
+    .badge-draft { background: var(--bg-secondary); color: var(--text-secondary); }
+    .badge-draft::before { background: var(--text-hint); }
+    .role-badge { display: inline-block; font-size: 10px; font-weight: 600; padding: 2px 8px; border-radius: 20px; text-transform: uppercase; letter-spacing: 0.4px; }
+    .role-superuser { background: var(--purple-bg); color: var(--purple-text); }
+    .role-approver { background: var(--blue-bg); color: var(--blue-text); }
+    .role-submitter { background: var(--green-bg); color: var(--green-text); }
+
+    /* BUTTONS */
+    .btn { display: inline-flex; align-items: center; gap: 6px; border-radius: var(--radius-md); padding: 7px 14px; font-size: 13px; font-weight: 500; cursor: pointer; font-family: inherit; transition: all 0.12s; border: none; }
+    .btn-primary { background: var(--text-primary); color: var(--bg-primary); }
+    .btn-primary:hover { opacity: 0.82; }
+    .btn-ghost { background: none; border: 0.5px solid var(--border-mid); color: var(--text-primary); }
+    .btn-ghost:hover { background: var(--bg-secondary); }
+    .btn-approve { background: var(--green-bg); color: var(--green-text); font-size: 12px; padding: 4px 10px; }
+    .btn-approve:hover { opacity: 0.8; }
+    .btn-reject { background: var(--red-bg); color: var(--red-text); font-size: 12px; padding: 4px 10px; }
+    .btn-reject:hover { opacity: 0.8; }
+    .btn-sm { padding: 4px 10px; font-size: 12px; }
+
+    /* FORMS */
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .form-group { display: flex; flex-direction: column; gap: 5px; }
+    .form-group.full { grid-column: 1 / -1; }
+    .form-group label { font-size: 11px; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.5px; }
+    .form-group input, .form-group select, .form-group textarea { font-size: 13px; border: 0.5px solid var(--border-mid); border-radius: var(--radius-md); padding: 8px 11px; background: var(--bg-primary); color: var(--text-primary); font-family: inherit; transition: border-color 0.12s; outline: none; }
+    .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: var(--text-primary); }
+    .form-group textarea { resize: vertical; min-height: 80px; }
+    .form-group input[readonly] { background: var(--bg-secondary); color: var(--text-secondary); cursor: default; }
+    .form-actions { display: flex; gap: 8px; justify-content: flex-end; padding-top: 1rem; border-top: 0.5px solid var(--border-light); margin-top: 1rem; }
+    .divider { height: 0.5px; background: var(--border-light); margin: 1rem 0; }
+    .line-item-input { width: 100%; font-size: 12px; border: 0.5px solid var(--border-light); border-radius: 5px; padding: 5px 7px; background: var(--bg-primary); color: var(--text-primary); font-family: inherit; outline: none; }
+    .line-item-input:focus { border-color: var(--border-strong); }
+    .add-line-btn { background: none; border: none; color: var(--text-secondary); font-size: 13px; cursor: pointer; padding: 8px 0; font-family: inherit; }
+    .add-line-btn:hover { color: var(--text-primary); }
+    .po-total { text-align: right; font-size: 15px; padding: 10px 0; border-top: 0.5px solid var(--border-light); margin-top: 4px; }
+    .po-total strong { font-size: 18px; letter-spacing: -0.3px; }
+    .del-btn { background: none; border: none; color: var(--text-hint); cursor: pointer; font-size: 17px; padding: 0 4px; line-height: 1; }
+    .del-btn:hover { color: var(--red-text); }
+    .form-section { display: none; }
+    .form-section.open { display: block; }
+
+    /* VENDOR GRID */
+    .vendor-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .vendor-card { background: var(--bg-primary); border: 0.5px solid var(--border-light); border-radius: var(--radius-lg); padding: 1.1rem 1.25rem; }
+    .vendor-avatar-box { width: 38px; height: 38px; border-radius: 50%; background: var(--blue-bg); color: var(--blue-text); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; margin-bottom: 10px; }
+    .vendor-name { font-size: 14px; font-weight: 600; margin-bottom: 2px; }
+    .vendor-cat { font-size: 11px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 10px; }
+    .vendor-detail { font-size: 12px; color: var(--text-secondary); margin-bottom: 3px; }
+
+    /* USER MANAGEMENT */
+    .user-mgmt-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+    .user-mgmt-card { background: var(--bg-primary); border: 0.5px solid var(--border-light); border-radius: var(--radius-lg); padding: 1rem 1.25rem; display: flex; align-items: center; gap: 12px; }
+    .user-mgmt-avatar { width: 40px; height: 40px; border-radius: 50%; background: var(--bg-secondary); display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600; color: var(--text-secondary); flex-shrink: 0; }
+    .user-mgmt-info { flex: 1; min-width: 0; }
+    .user-mgmt-name { font-size: 13px; font-weight: 500; margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .user-mgmt-email { font-size: 11px; color: var(--text-secondary); }
+    .user-mgmt-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; flex-wrap: wrap; justify-content: flex-end; }
+
+    .empty { padding: 3rem; text-align: center; color: var(--text-hint); font-size: 13px; }
+    .notice { font-size: 12px; padding: 8px 12px; border-radius: var(--radius-md); margin-bottom: 1rem; }
+    .notice-success { background: var(--green-bg); color: var(--green-text); }
+    .notice-info { background: var(--blue-bg); color: var(--blue-text); }
+
+    @media (max-width: 700px) {
+      .metrics { grid-template-columns: repeat(2, 1fr); }
+      .vendor-grid, .user-mgmt-grid { grid-template-columns: 1fr; }
+      .form-grid { grid-template-columns: 1fr; }
+      .form-group.full { grid-column: 1; }
+      nav { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ══ LOGIN ══ -->
+<div id="login-screen">
+  <div class="login-card">
+    <div class="login-logo">Procure <span>/ Purchasing</span></div>
+    <div class="login-sub" id="login-sub">Sign in to access the purchasing portal</div>
+    <div class="login-divider"></div>
+    <button class="google-btn" id="google-btn" onclick="handleSignIn()">
+      <svg width="18" height="18" viewBox="0 0 48 48">
+        <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+        <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+        <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+        <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.18 1.48-4.97 2.31-8.16 2.31-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+      </svg>
+      Continue with Google
+    </button>
+    <div id="login-error" style="display:none;margin-top:1rem;font-size:12px;color:var(--red-text);background:var(--red-bg);padding:8px 12px;border-radius:var(--radius-md);text-align:left;"></div>
+    <p style="font-size:11px;color:var(--text-hint);margin-top:1.5rem;line-height:1.6">Access is restricted. You must be approved by the system administrator to use this app.</p>
+  </div>
+</div>
+
+<!-- ══ ACCESS DENIED ══ -->
+<div id="denied-screen" style="display:none;min-height:100vh;align-items:center;justify-content:center;">
+  <div class="denied-card">
+    <div class="denied-icon">&#128274;</div>
+    <div class="denied-title">Access not granted</div>
+    <div class="denied-msg">
+      The account <strong id="denied-email"></strong> is not authorized.<br><br>
+      Please contact the administrator at <strong>ajainj@gmail.com</strong> to request access.
+    </div>
+    <button class="btn btn-ghost" onclick="signOut()" style="width:100%;justify-content:center;">Sign out &amp; try another account</button>
+  </div>
+</div>
+
+<!-- ══ APP ══ -->
+<div id="app" style="display:none;">
+  <header>
+    <div class="logo">Procure <span>/ Purchasing</span></div>
+    <nav>
+      <button class="nav-btn active"  onclick="showView('dashboard')">Dashboard</button>
+      <button class="nav-btn"         onclick="showView('orders')">Purchase Orders</button>
+      <button class="nav-btn hidden" id="nav-new-po" onclick="showView('new-po')">New PO</button>
+      <button class="nav-btn"         onclick="showView('expenses')">Expenses</button>
+      <button class="nav-btn"         onclick="showView('vendors')">Vendors</button>
+      <button class="nav-btn hidden" id="nav-users" onclick="showView('users')">&#128100; Users</button>
+    </nav>
+    <div class="user-area">
+      <div class="user-info">
+        <div class="user-name" id="header-name"></div>
+        <div class="user-role" id="header-role"></div>
+      </div>
+      <img id="header-avatar" class="user-avatar" style="display:none" src="" alt="avatar">
+      <div id="header-avatar-fb" class="user-avatar-fallback" style="display:none"></div>
+      <button class="signout-btn" onclick="signOut()">Sign out</button>
+    </div>
+  </header>
+
+  <div class="main">
+
+    <!-- DASHBOARD -->
+    <div id="dashboard" class="view active">
+      <div class="page-header">
+        <span class="page-title">Dashboard</span>
+        <button class="btn btn-primary" id="dash-new-po-btn" onclick="showView('new-po')">+ New PO</button>
+      </div>
+      <div class="metrics" id="metrics"></div>
+      <div class="card">
+        <div class="card-header"><span class="card-title">Recent purchase orders</span><button class="btn btn-ghost btn-sm" onclick="showView('orders')">View all</button></div>
+        <table><thead><tr><th>PO #</th><th>Vendor</th><th>Description</th><th>Amount</th><th>Status</th><th>Submitted by</th></tr></thead>
+        <tbody id="dash-table"></tbody></table>
+      </div>
+      <div class="card">
+        <div class="card-header"><span class="card-title">Recent expenses</span><button class="btn btn-ghost btn-sm" onclick="showView('expenses')">View all</button></div>
+        <table><thead><tr><th>Description</th><th>Category</th><th>Person</th><th>Amount</th><th>Status</th></tr></thead>
+        <tbody id="dash-exp-table"></tbody></table>
+      </div>
+    </div>
+
+    <!-- ORDERS -->
+    <div id="orders" class="view">
+      <div class="page-header">
+        <span class="page-title">Purchase Orders</span>
+        <button class="btn btn-primary" id="orders-new-btn" onclick="showView('new-po')">+ New PO</button>
+      </div>
+      <div class="card">
+        <table><thead><tr><th>PO #</th><th>Vendor</th><th>Description</th><th>Amount</th><th>Status</th><th>Submitted by</th><th>Date</th><th>Actions</th></tr></thead>
+        <tbody id="orders-table"></tbody></table>
+      </div>
+    </div>
+
+    <!-- NEW PO -->
+    <div id="new-po" class="view">
+      <div class="page-header"><span class="page-title">New Purchase Order</span></div>
+      <div class="card card-inner">
+        <div class="form-grid">
+          <div class="form-group"><label>Vendor</label><select id="po-vendor"><option value="">Select vendor...</option></select></div>
+          <div class="form-group"><label>Required by date</label><input type="date" id="po-date"></div>
+          <div class="form-group"><label>Submitted by</label><input type="text" id="po-submitter" readonly></div>
+          <div class="form-group full"><label>Description / purpose</label><textarea id="po-desc" placeholder="What is this purchase for?"></textarea></div>
+        </div>
+        <div class="divider"></div>
+        <div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;color:var(--text-secondary);margin-bottom:10px;">Line items</div>
+        <table style="margin-bottom:4px">
+          <thead><tr><th style="width:42%">Item description</th><th style="width:14%">Qty</th><th style="width:18%">Unit price ($)</th><th style="width:16%">Total</th><th style="width:10%"></th></tr></thead>
+          <tbody id="line-items"></tbody>
+        </table>
+        <button class="add-line-btn" onclick="addLineItem()">+ Add line item</button>
+        <div class="po-total">Total: <strong id="po-total">$0.00</strong></div>
+        <div class="form-actions">
+          <button class="btn btn-ghost" onclick="savePO('Draft')">Save draft</button>
+          <button class="btn btn-primary" onclick="savePO('Pending')">Submit for approval</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- EXPENSES -->
+    <div id="expenses" class="view">
+      <div class="page-header">
+        <span class="page-title">Expenses</span>
+        <button class="btn btn-primary" onclick="toggleExpenseForm()">+ Add expense</button>
+      </div>
+      <div id="expense-form-section" class="card card-inner form-section" style="margin-bottom:1rem;">
+        <div style="font-size:13px;font-weight:500;margin-bottom:1rem;">New expense</div>
+        <div class="form-grid">
+          <div class="form-group"><label>Description</label><input type="text" id="exp-desc" placeholder="e.g. Team lunch, office supplies"></div>
+          <div class="form-group"><label>Amount ($)</label><input type="number" id="exp-amount" min="0" step="0.01" placeholder="0.00"></div>
+          <div class="form-group"><label>Category</label>
+            <select id="exp-cat">
+              <option>Travel</option><option>Meals &amp; entertainment</option><option>Office supplies</option>
+              <option>Software &amp; subscriptions</option><option>Equipment</option><option>Other</option>
+            </select>
+          </div>
+          <div class="form-group"><label>Date</label><input type="date" id="exp-date"></div>
+          <div class="form-group"><label>Submitted by</label><input type="text" id="exp-person" readonly></div>
+        </div>
+        <div class="form-actions">
+          <button class="btn btn-ghost" onclick="toggleExpenseForm()">Cancel</button>
+          <button class="btn btn-primary" onclick="saveExpense()">Submit expense</button>
+        </div>
+      </div>
+      <div class="card">
+        <table><thead><tr><th>Description</th><th>Category</th><th>Submitted by</th><th>Amount</th><th>Status</th><th>Date</th><th>Actions</th></tr></thead>
+        <tbody id="expenses-table"></tbody></table>
+      </div>
+    </div>
+
+    <!-- VENDORS -->
+    <div id="vendors" class="view">
+      <div class="page-header">
+        <span class="page-title">Vendors</span>
+        <button class="btn btn-primary" id="vendor-add-btn" onclick="toggleVendorForm()">+ Add vendor</button>
+      </div>
+      <div id="vendor-form-section" class="card card-inner form-section" style="margin-bottom:1rem;">
+        <div style="font-size:13px;font-weight:500;margin-bottom:1rem;">New vendor</div>
+        <div class="form-grid">
+          <div class="form-group"><label>Vendor name</label><input type="text" id="v-name" placeholder="Company name"></div>
+          <div class="form-group"><label>Contact person</label><input type="text" id="v-contact" placeholder="Contact name"></div>
+          <div class="form-group"><label>Email</label><input type="email" id="v-email" placeholder="email@company.com"></div>
+          <div class="form-group"><label>Phone</label><input type="tel" id="v-phone" placeholder="+1 (555) 000-0000"></div>
+          <div class="form-group"><label>Category</label><input type="text" id="v-cat" placeholder="e.g. IT, Office supplies, Logistics"></div>
+        </div>
+        <div class="form-actions">
+          <button class="btn btn-ghost" onclick="toggleVendorForm()">Cancel</button>
+          <button class="btn btn-primary" onclick="saveVendor()">Add vendor</button>
+        </div>
+      </div>
+      <div class="vendor-grid" id="vendor-grid"></div>
+    </div>
+
+    <!-- USER MANAGEMENT -->
+    <div id="users" class="view">
+      <div class="page-header"><span class="page-title">User management</span></div>
+      <div id="user-notice" style="display:none" class="notice notice-success"></div>
+      <div class="card card-inner" style="margin-bottom:1.5rem;">
+        <div style="font-size:13px;font-weight:500;margin-bottom:1rem;">Add approved user</div>
+        <div class="form-grid">
+          <div class="form-group"><label>Full name</label><input type="text" id="new-user-name" placeholder="Jane Smith"></div>
+          <div class="form-group"><label>Gmail address</label><input type="email" id="new-user-email" placeholder="jane@gmail.com"></div>
+          <div class="form-group full"><label>Role</label>
+            <select id="new-user-role">
+              <option value="approver">Approver — can approve &amp; reject POs and expenses</option>
+              <option value="submitter">Submitter — can create POs and submit expenses only</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-actions"><button class="btn btn-primary" onclick="addApprovedUser()">Add user</button></div>
+      </div>
+      <div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;color:var(--text-secondary);margin-bottom:12px;">Approved users</div>
+      <div class="user-mgmt-grid" id="user-mgmt-grid"></div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+//  CONFIGURATION
+//  After following the setup guide below, replace
+//  'YOUR_GOOGLE_CLIENT_ID' with your actual Client ID.
+// ═══════════════════════════════════════════════════════
+const GOOGLE_CLIENT_ID = 'YOUR_GOOGLE_CLIENT_ID';
+const SUPERUSER_EMAIL  = 'ajainj@gmail.com';
+
+// ── STATE ──
+let currentUser = null;
+let approvedUsers = [
+  { email: SUPERUSER_EMAIL, name: 'Ajain J.', role: 'superuser' }
+];
+
+// ── DATA ──
+let pos = [
+  { id:'PO-001', vendor:'Acme Supplies', desc:'Office furniture',    amount:2400, status:'Approved', date:'2026-03-10', submitter:'Ajain J.' },
+  { id:'PO-002', vendor:'TechZone',      desc:'Laptop accessories',  amount:680,  status:'Pending',  date:'2026-03-15', submitter:'Ajain J.' },
+  { id:'PO-003', vendor:'PrintPro',      desc:'Marketing materials', amount:320,  status:'Draft',    date:'2026-03-18', submitter:'Ajain J.' },
+];
+let expenses = [
+  { desc:'Team lunch',   cat:'Meals & entertainment', person:'Ajain J.', amount:145, status:'Pending',  date:'2026-03-20' },
+  { desc:'Flight to NYC',cat:'Travel',                person:'Ajain J.', amount:380, status:'Approved', date:'2026-03-12' },
+];
+let vendors = [
+  { name:'Acme Supplies', contact:'Tom Carey',  email:'tom@acme.com',     phone:'312-555-0101', cat:'Office supplies' },
+  { name:'TechZone',      contact:'Linda Park', email:'linda@techzone.com',phone:'312-555-0202', cat:'IT & Hardware'  },
+  { name:'PrintPro',      contact:'Mike Davis', email:'mike@printpro.com', phone:'312-555-0303', cat:'Marketing'      },
+];
+let lineItems = [];
+let poCounter = 4;
+const navMap = { dashboard:0, orders:1, 'new-po':2, expenses:3, vendors:4, users:5 };
+
+// ═══════════════════════════════════════════════════════
+//  AUTH
+// ═══════════════════════════════════════════════════════
+function handleSignIn() {
+  if (GOOGLE_CLIENT_ID === 'YOUR_GOOGLE_CLIENT_ID') {
+    // Demo mode: bypass Google and sign in as superuser
+    authorizeUser(SUPERUSER_EMAIL, 'Ajain J.', null);
+    return;
+  }
+  if (typeof google === 'undefined') {
+    showLoginError('Google Sign-In could not load. Make sure this page is served over HTTPS (Netlify, GitHub Pages, etc.) — it cannot run from a local file.');
+    return;
+  }
+  google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: onGoogleCredential });
+  google.accounts.id.prompt(n => {
+    if (n.isNotDisplayed() || n.isSkippedMoment()) {
+      showLoginError('Popup was blocked or skipped. Please allow popups for this site and try again.');
+    }
+  });
+}
+
+window.onGoogleCredential = function(response) {
+  try {
+    const p = JSON.parse(atob(response.credential.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));
+    authorizeUser(p.email, p.name, p.picture);
+  } catch(e) { showLoginError('Sign-in failed. Please try again.'); }
+};
+
+function authorizeUser(email, name, picture) {
+  const emailLower = email.toLowerCase();
+  if (emailLower === SUPERUSER_EMAIL.toLowerCase()) {
+    currentUser = { email, name, picture, role: 'superuser' };
+    launchApp(); return;
+  }
+  const found = approvedUsers.find(u => u.email.toLowerCase() === emailLower);
+  if (found) {
+    currentUser = { email, name: found.name || name, picture, role: found.role };
+    launchApp();
+  } else {
+    document.getElementById('login-screen').style.display = 'none';
+    const d = document.getElementById('denied-screen');
+    d.style.display = 'flex';
+    document.getElementById('denied-email').textContent = email;
+  }
+}
+
+function launchApp() {
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('denied-screen').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+
+  document.getElementById('header-name').textContent = currentUser.name;
+  document.getElementById('header-role').textContent = { superuser:'Superuser', approver:'Approver', submitter:'Submitter' }[currentUser.role];
+
+  if (currentUser.picture) {
+    const img = document.getElementById('header-avatar');
+    img.src = currentUser.picture; img.style.display = 'block';
+  } else {
+    const fb = document.getElementById('header-avatar-fb');
+    fb.textContent = currentUser.name.split(' ').map(w=>w[0]).join('').substring(0,2).toUpperCase();
+    fb.style.display = 'flex';
+  }
+
+  const canSubmit  = ['superuser','submitter'].includes(currentUser.role);
+  const isSuperuser = currentUser.role === 'superuser';
+
+  if (!canSubmit) {
+    document.getElementById('nav-new-po').classList.add('hidden');
+    ['dash-new-po-btn','orders-new-btn','vendor-add-btn'].forEach(id => { const el=document.getElementById(id); if(el) el.style.display='none'; });
+  } else {
+    document.getElementById('nav-new-po').classList.remove('hidden');
+  }
+  if (isSuperuser) document.getElementById('nav-users').classList.remove('hidden');
+
+  document.getElementById('po-submitter').value = currentUser.name;
+  document.getElementById('exp-person').value   = currentUser.name;
+  populateVendorSelect();
+  renderDash();
+}
+
+function signOut() {
+  currentUser = null;
+  document.getElementById('app').style.display = 'none';
+  document.getElementById('denied-screen').style.display = 'none';
+  document.getElementById('login-screen').style.display = 'flex';
+  if (typeof google !== 'undefined') google.accounts.id.disableAutoSelect();
+}
+
+function showLoginError(msg) {
+  const el = document.getElementById('login-error');
+  el.textContent = msg; el.style.display = 'block';
+}
+
+// Demo mode detection on load
+window.addEventListener('DOMContentLoaded', () => {
+  if (GOOGLE_CLIENT_ID === 'YOUR_GOOGLE_CLIENT_ID') {
+    document.getElementById('google-btn').innerHTML = '&#9654;&nbsp; Demo mode — sign in as Superuser';
+    document.getElementById('login-sub').textContent = 'Demo mode: no Google Client ID configured yet.';
+  }
+});
+
+// ═══════════════════════════════════════════════════════
+//  NAVIGATION
+// ═══════════════════════════════════════════════════════
+function showView(v) {
+  if (v==='new-po' && !['superuser','submitter'].includes(currentUser?.role)) return;
+  document.querySelectorAll('.view').forEach(x=>x.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(x=>x.classList.remove('active'));
+  document.getElementById(v).classList.add('active');
+  const btns = document.querySelectorAll('.nav-btn');
+  if (btns[navMap[v]]) btns[navMap[v]].classList.add('active');
+  ({ dashboard:renderDash, orders:renderOrders, expenses:renderExpenses, vendors:renderVendors, users:renderUsers, 'new-po':initNewPO })[v]?.();
+}
+
+// ═══════════════════════════════════════════════════════
+//  HELPERS
+// ═══════════════════════════════════════════════════════
+function badge(s) {
+  return `<span class="badge ${{Approved:'badge-approved',Pending:'badge-pending',Rejected:'badge-rejected',Draft:'badge-draft'}[s]||'badge-draft'}">${s}</span>`;
+}
+function fmt(n) { return '$'+Number(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}); }
+const canApprove = () => ['superuser','approver'].includes(currentUser?.role);
+const canSubmit  = () => ['superuser','submitter'].includes(currentUser?.role);
+
+// ═══════════════════════════════════════════════════════
+//  DASHBOARD
+// ═══════════════════════════════════════════════════════
+function renderDash() {
+  const tPO=pos.reduce((a,p)=>a+p.amount,0), tExp=expenses.reduce((a,e)=>a+e.amount,0);
+  const pend=pos.filter(p=>p.status==='Pending').length+expenses.filter(e=>e.status==='Pending').length;
+  document.getElementById('metrics').innerHTML=`
+    <div class="metric"><div class="metric-label">Total PO spend</div><div class="metric-value">${fmt(tPO)}</div></div>
+    <div class="metric"><div class="metric-label">Total expenses</div><div class="metric-value">${fmt(tExp)}</div></div>
+    <div class="metric"><div class="metric-label">Awaiting approval</div><div class="metric-value">${pend}</div></div>
+    <div class="metric"><div class="metric-label">Approved POs</div><div class="metric-value">${pos.filter(p=>p.status==='Approved').length}</div></div>`;
+  document.getElementById('dash-table').innerHTML=[...pos].reverse().slice(0,4).map(p=>
+    `<tr><td style="font-family:monospace;font-size:12px">${p.id}</td><td>${p.vendor}</td><td style="color:var(--text-secondary)">${p.desc}</td><td>${fmt(p.amount)}</td><td>${badge(p.status)}</td><td style="color:var(--text-secondary)">${p.submitter||'—'}</td></tr>`
+  ).join('')||`<tr><td colspan="6" class="empty">No orders yet.</td></tr>`;
+  document.getElementById('dash-exp-table').innerHTML=[...expenses].reverse().slice(0,4).map(e=>
+    `<tr><td>${e.desc}</td><td style="color:var(--text-secondary)">${e.cat}</td><td>${e.person}</td><td>${fmt(e.amount)}</td><td>${badge(e.status)}</td></tr>`
+  ).join('')||`<tr><td colspan="5" class="empty">No expenses yet.</td></tr>`;
+}
+
+// ═══════════════════════════════════════════════════════
+//  ORDERS
+// ═══════════════════════════════════════════════════════
+function renderOrders() {
+  document.getElementById('orders-table').innerHTML=pos.length?pos.map((p,i)=>`
+    <tr>
+      <td style="font-family:monospace;font-size:12px">${p.id}</td><td>${p.vendor}</td>
+      <td style="color:var(--text-secondary)">${p.desc}</td><td>${fmt(p.amount)}</td>
+      <td>${badge(p.status)}</td><td style="color:var(--text-secondary)">${p.submitter||'—'}</td>
+      <td style="color:var(--text-hint)">${p.date}</td>
+      <td style="white-space:nowrap">${p.status==='Pending'&&canApprove()
+        ?`<button class="btn btn-approve" onclick="updatePO(${i},'Approved')">Approve</button> <button class="btn btn-reject" onclick="updatePO(${i},'Rejected')">Reject</button>`
+        :p.status==='Pending'?'<span style="font-size:11px;color:var(--text-hint)">Awaiting approval</span>':'—'}</td>
+    </tr>`).join(''):`<tr><td colspan="8" class="empty">No purchase orders yet.</td></tr>`;
+}
+function updatePO(i,s){ pos[i].status=s; renderOrders(); }
+
+// ═══════════════════════════════════════════════════════
+//  NEW PO
+// ═══════════════════════════════════════════════════════
+function initNewPO(){
+  lineItems=[];
+  ['po-vendor','po-desc','po-date'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('po-submitter').value=currentUser?.name||'';
+  populateVendorSelect(); renderLineItems();
+}
+function populateVendorSelect(){
+  const s=document.getElementById('po-vendor'); if(!s)return;
+  s.innerHTML='<option value="">Select vendor...</option>'+vendors.map(v=>`<option>${v.name}</option>`).join('');
+}
+function addLineItem(){ lineItems.push({desc:'',qty:1,price:0}); renderLineItems(); }
+function renderLineItems(){
+  document.getElementById('line-items').innerHTML=lineItems.map((item,i)=>`
+    <tr>
+      <td><input class="line-item-input" type="text" value="${item.desc}" placeholder="Item" oninput="lineItems[${i}].desc=this.value"></td>
+      <td><input class="line-item-input" type="number" min="1" step="1" value="${item.qty}" oninput="lineItems[${i}].qty=+this.value;calcTotal()"></td>
+      <td><input class="line-item-input" type="number" min="0" step="0.01" value="${item.price}" oninput="lineItems[${i}].price=+this.value;calcTotal()"></td>
+      <td style="font-size:13px" id="lt-${i}">${fmt(item.qty*item.price)}</td>
+      <td><button class="del-btn" onclick="lineItems.splice(${i},1);renderLineItems()">&#215;</button></td>
+    </tr>`).join('');
+  calcTotal();
+}
+function calcTotal(){
+  const t=lineItems.reduce((a,i)=>a+(i.qty*i.price),0);
+  const el=document.getElementById('po-total'); if(el)el.textContent=fmt(t);
+  lineItems.forEach((item,i)=>{const e=document.getElementById('lt-'+i);if(e)e.textContent=fmt(item.qty*item.price);});
+}
+function savePO(status){
+  const vendor=document.getElementById('po-vendor').value;
+  const desc=document.getElementById('po-desc').value.trim();
+  if(!vendor){alert('Please select a vendor.');return;}
+  if(!desc){alert('Please add a description.');return;}
+  if(!lineItems.length){alert('Please add at least one line item.');return;}
+  const amount=lineItems.reduce((a,i)=>a+(i.qty*i.price),0);
+  pos.push({id:'PO-'+String(poCounter++).padStart(3,'0'),vendor,desc,amount:Math.round(amount*100)/100,status,date:new Date().toISOString().split('T')[0],submitter:currentUser.name});
+  alert('PO saved as "'+status+'".');
+  showView('orders');
+}
+
+// ═══════════════════════════════════════════════════════
+//  EXPENSES
+// ═══════════════════════════════════════════════════════
+function renderExpenses(){
+  document.getElementById('expenses-table').innerHTML=expenses.length?expenses.map((e,i)=>`
+    <tr>
+      <td>${e.desc}</td><td style="color:var(--text-secondary)">${e.cat}</td><td>${e.person}</td>
+      <td>${fmt(e.amount)}</td><td>${badge(e.status)}</td><td style="color:var(--text-hint)">${e.date}</td>
+      <td style="white-space:nowrap">${e.status==='Pending'&&canApprove()
+        ?`<button class="btn btn-approve" onclick="updateExp(${i},'Approved')">Approve</button> <button class="btn btn-reject" onclick="updateExp(${i},'Rejected')">Reject</button>`
+        :e.status==='Pending'?'<span style="font-size:11px;color:var(--text-hint)">Awaiting approval</span>':'—'}</td>
+    </tr>`).join(''):`<tr><td colspan="7" class="empty">No expenses yet.</td></tr>`;
+}
+function updateExp(i,s){ expenses[i].status=s; renderExpenses(); }
+function toggleExpenseForm(){
+  const s=document.getElementById('expense-form-section'); s.classList.toggle('open');
+  if(s.classList.contains('open')){ document.getElementById('exp-date').value=new Date().toISOString().split('T')[0]; document.getElementById('exp-person').value=currentUser?.name||''; }
+}
+function saveExpense(){
+  const desc=document.getElementById('exp-desc').value.trim();
+  const amount=parseFloat(document.getElementById('exp-amount').value);
+  if(!desc||!amount){alert('Please fill in all required fields.');return;}
+  expenses.push({desc,cat:document.getElementById('exp-cat').value,person:currentUser.name,amount,status:'Pending',date:document.getElementById('exp-date').value});
+  document.getElementById('exp-desc').value=''; document.getElementById('exp-amount').value='';
+  toggleExpenseForm(); renderExpenses();
+}
+
+// ═══════════════════════════════════════════════════════
+//  VENDORS
+// ═══════════════════════════════════════════════════════
+function renderVendors(){
+  document.getElementById('vendor-grid').innerHTML=vendors.length?vendors.map((v,i)=>{
+    const ini=v.name.split(' ').map(w=>w[0]).join('').substring(0,2).toUpperCase();
+    return`<div class="vendor-card">
+      <div class="vendor-avatar-box">${ini}</div>
+      <div class="vendor-name">${v.name}</div><div class="vendor-cat">${v.cat}</div>
+      <div class="vendor-detail">&#128100; ${v.contact}</div>
+      <div class="vendor-detail">&#9993; ${v.email}</div>
+      <div class="vendor-detail">&#128222; ${v.phone}</div>
+      ${canSubmit()?`<div style="margin-top:12px"><button class="btn btn-reject btn-sm" onclick="removeVendor(${i})">Remove</button></div>`:''}
+    </div>`;
+  }).join(''):`<p style="color:var(--text-hint);font-size:13px;padding:1rem 0">No vendors yet.</p>`;
+}
+function removeVendor(i){ if(confirm('Remove vendor "'+vendors[i].name+'"?')){ vendors.splice(i,1); renderVendors(); populateVendorSelect(); } }
+function toggleVendorForm(){ document.getElementById('vendor-form-section').classList.toggle('open'); }
+function saveVendor(){
+  const name=document.getElementById('v-name').value.trim();
+  if(!name){alert('Vendor name is required.');return;}
+  vendors.push({name,contact:document.getElementById('v-contact').value.trim(),email:document.getElementById('v-email').value.trim(),phone:document.getElementById('v-phone').value.trim(),cat:document.getElementById('v-cat').value.trim()||'General'});
+  ['v-name','v-contact','v-email','v-phone','v-cat'].forEach(id=>document.getElementById(id).value='');
+  toggleVendorForm(); renderVendors(); populateVendorSelect();
+}
+
+// ═══════════════════════════════════════════════════════
+//  USER MANAGEMENT
+// ═══════════════════════════════════════════════════════
+function renderUsers(){
+  const rl={superuser:'role-superuser',approver:'role-approver',submitter:'role-submitter'};
+  const rlabel={superuser:'Superuser',approver:'Approver',submitter:'Submitter'};
+  document.getElementById('user-mgmt-grid').innerHTML=approvedUsers.map((u,i)=>{
+    const ini=u.name.split(' ').map(w=>w[0]).join('').substring(0,2).toUpperCase();
+    const isSelf=u.email.toLowerCase()===currentUser.email.toLowerCase();
+    return`<div class="user-mgmt-card">
+      <div class="user-mgmt-avatar">${ini}</div>
+      <div class="user-mgmt-info">
+        <div class="user-mgmt-name">${u.name}</div>
+        <div class="user-mgmt-email">${u.email}</div>
+      </div>
+      <div class="user-mgmt-actions">
+        <span class="role-badge ${rl[u.role]||'role-submitter'}">${rlabel[u.role]||u.role}</span>
+        ${!isSelf&&u.role!=='superuser'
+          ?`<select onchange="changeRole(${i},this.value)" style="font-size:11px;padding:3px 6px;border:0.5px solid var(--border-mid);border-radius:5px;background:var(--bg-primary);color:var(--text-primary);cursor:pointer">
+              <option value="approver" ${u.role==='approver'?'selected':''}>Approver</option>
+              <option value="submitter" ${u.role==='submitter'?'selected':''}>Submitter</option>
+            </select>
+            <button class="btn btn-reject btn-sm" onclick="removeUser(${i})">Remove</button>`
+          :''}
+      </div>
+    </div>`;
+  }).join('')||`<p style="color:var(--text-hint);font-size:13px;padding:1rem 0;grid-column:1/-1">No additional users yet.</p>`;
+}
+function addApprovedUser(){
+  const name=document.getElementById('new-user-name').value.trim();
+  const email=document.getElementById('new-user-email').value.trim().toLowerCase();
+  const role=document.getElementById('new-user-role').value;
+  if(!name||!email){alert('Name and email are required.');return;}
+  if(!email.includes('@')){alert('Please enter a valid email.');return;}
+  if(approvedUsers.find(u=>u.email.toLowerCase()===email)){alert('This user is already on the approved list.');return;}
+  approvedUsers.push({name,email,role});
+  document.getElementById('new-user-name').value=''; document.getElementById('new-user-email').value='';
+  const n=document.getElementById('user-notice');
+  n.textContent='&#10003; '+name+' added as '+role+'.'; n.style.display='block';
+  setTimeout(()=>n.style.display='none',3000);
+  renderUsers();
+}
+function changeRole(i,r){ approvedUsers[i].role=r; renderUsers(); }
+function removeUser(i){ if(confirm('Remove access for '+approvedUsers[i].name+'?')){ approvedUsers.splice(i,1); renderUsers(); } }
+</script>
+
+<!--
+═══════════════════════════════════════════════════════════
+  HOW TO ENABLE REAL GOOGLE LOGIN
+  (takes about 10 minutes — no coding needed)
+═══════════════════════════════════════════════════════════
+
+STEP 1 — Create a Google Cloud project
+  1. Go to: https://console.cloud.google.com
+  2. Click the project dropdown at the top → "New Project"
+  3. Name it "Purchasing App" → Create
+
+STEP 2 — Enable the OAuth consent screen
+  1. In the left menu: APIs & Services → OAuth consent screen
+  2. Choose "External" → Create
+  3. Fill in App name: "Purchasing App", your email
+  4. Save and continue through the rest (defaults are fine)
+
+STEP 3 — Create OAuth credentials
+  1. APIs & Services → Credentials → "+ Create Credentials" → OAuth client ID
+  2. Application type: Web application
+  3. Name: "Purchasing App Web"
+  4. Under "Authorized JavaScript origins", add your deployed URL
+     Example: https://your-app.netlify.app
+  5. Click Create → copy the Client ID (looks like: 123456789-abc...apps.googleusercontent.com)
+
+STEP 4 — Paste the Client ID into this file
+  1. Open this HTML file in a text editor (Notepad, TextEdit, etc.)
+  2. Find the line:  const GOOGLE_CLIENT_ID = 'YOUR_GOOGLE_CLIENT_ID';
+  3. Replace YOUR_GOOGLE_CLIENT_ID with your copied Client ID
+  4. Save the file
+
+STEP 5 — Deploy the updated file to Netlify
+  1. Go to netlify.com/drop
+  2. Drag and drop this updated file
+  3. Google Sign-In will now work on your live site!
+
+NOTE: Google Sign-In does NOT work when you open the file
+      directly from your desktop. It must be on a live HTTPS URL.
+═══════════════════════════════════════════════════════════
+-->
+</body>
+</html>
